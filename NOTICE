@@ -1,0 +1,18 @@
+Pulsar
+======
+
+Pulsar is a public fork of Sunbird (https://github.com/sunbird-tools/sunbird),
+maintained by bayuniverse (https://github.com/Baytowne/pulsar).
+
+Sunbird is Copyright its contributors and is licensed under the European Union
+Public Licence version 1.2 (EUPL-1.2). Pulsar is a modified version of that
+work and is distributed under the same licence; the full text is in LICENSE.
+
+Modifications by bayuniverse relative to Sunbird include the product name,
+identity and file locations (Pulsar), bayuniverse branding, and the changes
+recorded in this repository's Git history. Sunbird's own site, plugin catalog
+and release assets are not used by this fork; it points at
+pulsar.bayuniverse.com instead.
+
+Nothing in this repository is affiliated with or endorsed by Discord, Sunbird,
+or their maintainers.

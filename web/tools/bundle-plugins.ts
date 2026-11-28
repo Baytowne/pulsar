@@ -35,7 +35,7 @@ const banner = (manifest: Phoenix.Manifest): string => {
     manifest.enabled === false && '// @enabled false',
     manifest.warning && `// @warning ${manifest.warning}`,
     manifest.unlisted && '// @unlisted',
-    manifest.minSunbird && `// @min-sunbird ${manifest.minSunbird}`,
+    manifest.minPulsar && `// @min-pulsar ${manifest.minPulsar}`,
     permissions.length > 0 && `// @permissions ${permissions.join(' ')}`,
   ].filter((line): line is string => typeof line === 'string').join('\n');
 };
@@ -72,7 +72,7 @@ if (existsSync(so)) {
   );
   // The desktop launchers compare these with their own copy and replace themselves before starting Discord.
   const launcher_crcs = Object.fromEntries(
-    ['sunbird-linux.sh', 'sunbird-macos.sh', 'sunbird-windows-x86_64.exe']
+    ['pulsar-linux.sh', 'pulsar-macos.sh', 'pulsar-windows-x86_64.exe']
       .filter((name) => existsSync(`${out}${name}`))
       .map((name) => [name, crc32(readFileSync(`${out}${name}`))]),
   );

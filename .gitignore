@@ -12,6 +12,7 @@
 !README.md
 !flake.lock
 !flake.nix
+!NOTICE
 
 !.github/
 !.github/workflows/
@@ -37,6 +38,13 @@
 !crates/patcher/keys/lineage
 !crates/patcher/keys/phoenix.der
 !crates/patcher/keys/phoenix.pk8
+
+!web/version.json
+!web/plugins/index.json
+!web/plugins/call-timer.js
+!web/plugins/member-count.js
+!web/plugins/force-owner-crown.js
+!web/plugins/relationship-notifier.js
 
 !docs/
 !docs/phoenix-*.json
@@ -76,3 +84,7 @@
 !web/plugins/platform-indicators/
 !web/plugins/platform-indicators/*.svg
 !web/plugins/platform-indicators/*.png
+
+# Local Windows build helper (machine-specific tool paths).
+build-bay.cmd
+

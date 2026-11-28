@@ -30,8 +30,8 @@ use crate::{
 };
 /// This build's version, `<UTC commit date>-<short hash>` (`build.rs`).
 pub const VERSION: &str = env!("PHOENIX_VERSION");
-pub const SITE: &str = "https://sunbird.tools/";
-pub const ASSETS: &str = "https://assets.sunbird.tools/";
+pub const SITE: &str = "https://github.com/Baytowne/pulsar";
+pub const ASSETS: &str = "https://raw.githubusercontent.com/Baytowne/pulsar/main/web/";
 
 /// Where `bundle-plugins.ts` reads the version from the loader the site ships.
 #[used]
@@ -205,11 +205,11 @@ pub fn install_listed(name: &str) -> Result<crate::installer::Installed, crate::
    crate::install(&format!("{ASSETS}plugins/{name}.js"))
 }
 
-/// Whether a plugin that needs loader `min_sunbird` is held back on this one.
+/// Whether a plugin that needs loader `min_pulsar` is held back on this one.
 /// Versions are `<UTC date>-<hash>`, which sort by date first as strings.
 #[must_use]
-pub fn outdated(min_sunbird: &str) -> bool {
-   min_sunbird > VERSION
+pub fn outdated(min_pulsar: &str) -> bool {
+   min_pulsar > VERSION
 }
 
 /// Asks the site what this install lacks, and remembers it for [`found`].
@@ -367,8 +367,8 @@ pub fn check_now() {
          },
          Ok(None) => {
             log::info!("up to date ({VERSION})");
-            slot.finish(Some(format!("Sunbird {VERSION} is up to date.")));
-            crate::toast("Sunbird is up to date");
+            slot.finish(Some(format!("Pulsar {VERSION} is up to date.")));
+            crate::toast("Pulsar is up to date");
          },
          Err(err) => {
             log::info!("update check: {err}");
@@ -400,7 +400,7 @@ pub fn apply() {
       let Some(update) = update else {
          log::info!("update apply: up to date ({VERSION})");
          drop(slot);
-         crate::toast("Sunbird is up to date");
+         crate::toast("Pulsar is up to date");
          return;
       };
       // The site's plugins are built against its loader and can call API this
@@ -413,7 +413,7 @@ pub fn apply() {
             return;
          }
          if update.plugins.is_empty() {
-            let msg = format!("Sunbird {version} is available — restart Sunbird to update.");
+            let msg = format!("Pulsar {version} is available — restart Pulsar to update.");
             slot.finish(Some(msg.clone()));
             crate::toast(&msg);
             return;
@@ -513,10 +513,10 @@ fn update_plugin(name: &str, expected_crc: Option<u32>) -> Result<(), String> {
 }
 
 fn install_update(name: &str, source: String) -> Result<(), String> {
-   if let Some(min) = crate::Header::from(source.as_str()).min_sunbird
+   if let Some(min) = crate::Header::from(source.as_str()).min_pulsar
       && outdated(&min)
    {
-      return Err(format!("needs Sunbird {min}, update Sunbird first"));
+      return Err(format!("needs Pulsar {min}, update Pulsar first"));
    }
    same_reach(name, &source)?;
    crate::save_source(name, source).map_err(|err| err.to_string())
@@ -692,10 +692,10 @@ mod tests {
    #[test]
    fn reads_launcher_crcs() {
       let site = serde_json::from_str::<Site>(
-         r#"{"loader": "1", "launcher_crcs": {"sunbird-linux.sh": 42}, "plugins": {}}"#,
+         r#"{"loader": "1", "launcher_crcs": {"pulsar-linux.sh": 42}, "plugins": {}}"#,
       )
       .unwrap();
-      assert_eq!(site.launcher_crcs.get("sunbird-linux.sh"), Some(&42));
+      assert_eq!(site.launcher_crcs.get("pulsar-linux.sh"), Some(&42));
       let old = serde_json::from_str::<Site>(r#"{"loader": "1", "plugins": {}}"#).unwrap();
       assert!(old.launcher_crcs.is_empty() && old.loader_crcs.is_empty());
    }

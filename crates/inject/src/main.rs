@@ -1,4 +1,4 @@
-//! `sunbird.exe`, the Windows launcher, also `phoenix-inject [phoenix.dll] [--
+//! `pulsar.exe`, the Windows launcher, also `phoenix-inject [phoenix.dll] [--
 //! discord args]`.
 //!
 //! `Discord.exe` resolves its imports from System32 only (`DependentLoadFlags`
@@ -8,11 +8,11 @@
 //! code. Quit Discord first: a second instance hands off to the running one
 //! and exits.
 //!
-//! Without a DLL argument it installs itself to `%LOCALAPPDATA%\Sunbird` with
+//! Without a DLL argument it installs itself to `%LOCALAPPDATA%\Pulsar` with
 //! Start Menu and Desktop shortcuts, and fetches the site's newest
 //! `phoenix.dll` there before each launch, replacing itself first when the
 //! site ships a newer launcher. Discord's own files stay untouched, so its
-//! updates never undo Sunbird. `--uninstall` removes both.
+//! updates never undo Pulsar. `--uninstall` removes both.
 
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
@@ -136,14 +136,14 @@ mod windows {
       fn MessageBoxW(window: Handle, text: *const u16, caption: *const u16, kind: u32) -> i32;
    }
 
-   /// Where the site serves `version.json` and the loaders. `SUNBIRD_SITE`
+   /// Where the site serves `version.json` and the loaders. `PULSAR_SITE`
    /// points it at a local server for testing; anything else must be https,
    /// since what it serves is loaded into Discord.
    fn site() -> misstep::Result<String> {
       let site =
-         env::var("SUNBIRD_SITE").unwrap_or_else(|_| "https://assets.sunbird.tools".to_owned());
+         env::var("PULSAR_SITE").unwrap_or_else(|_| "https://pulsar.bayuniverse.com/assets".to_owned());
       if !site_allowed(&site) {
-         misstep::bail!("SUNBIRD_SITE must be https:// or a localhost server, not {site}");
+         misstep::bail!("PULSAR_SITE must be https:// or a localhost server, not {site}");
       }
       Ok(site)
    }
@@ -166,7 +166,7 @@ mod windows {
          MessageBoxW(
             ptr::null_mut(),
             wide(text).as_ptr(),
-            wide("Sunbird").as_ptr(),
+            wide("Pulsar").as_ptr(),
             0x10,
          )
       };
@@ -180,7 +180,7 @@ mod windows {
          MessageBoxW(
             ptr::null_mut(),
             wide(text).as_ptr(),
-            wide("Sunbird").as_ptr(),
+            wide("Pulsar").as_ptr(),
             0x24,
          ) == 6
       }
@@ -346,11 +346,11 @@ mod windows {
    }
 
    /// Set for the launcher a self-update starts, so it doesn't update again.
-   const SELF_UPDATED: &str = "SUNBIRD_SELF_UPDATED";
+   const SELF_UPDATED: &str = "PULSAR_SELF_UPDATED";
 
    pub fn run() -> misstep::Result<()> {
       let local = PathBuf::from(env::var_os("LOCALAPPDATA").context("LOCALAPPDATA is unset")?);
-      let home = local.join("Sunbird");
+      let home = local.join("Pulsar");
       let self_updated = env::var_os(SELF_UPDATED).is_some();
       // SAFETY: the launcher is single-threaded. Removed so Discord and the
       // launcher an in-app restart starts don't inherit it.
@@ -374,7 +374,7 @@ mod windows {
       let exe = app.join("Discord.exe");
       if !exe.is_file() {
          misstep::bail!(
-            "Discord Phoenix is not installed at {}. Install it first, then open Sunbird again.",
+            "Discord Phoenix is not installed at {}. Install it first, then open Pulsar again.",
             exe.display()
          );
       }
@@ -392,7 +392,7 @@ mod windows {
       let launcher = if explicit.is_some() {
          env::current_exe()?
       } else {
-         home.join("sunbird.exe")
+         home.join("pulsar.exe")
       };
       let dll = if let Some(path) = &explicit {
          PathBuf::from(path)
@@ -405,21 +405,21 @@ mod windows {
       args.next_if(|arg| arg == "--");
       let args: Vec<OsString> = args.collect();
 
-      // A second Discord hands off to the running one and exits, so Sunbird
+      // A second Discord hands off to the running one and exits, so Pulsar
       // would never run in the Discord the user sees.
       let open = running(&exe);
       if !open.is_empty() {
          let dll_name = dll.file_name().unwrap_or_default();
-         let with_sunbird = open.iter().any(|&(_, pid)| has_module(pid, dll_name));
+         let with_pulsar = open.iter().any(|&(_, pid)| has_module(pid, dll_name));
          let restart = if no_runtime {
             ask(
-               "Discord is already running.\n\nRestart it without the Sunbird plugin runtime? A \
+               "Discord is already running.\n\nRestart it without the Pulsar plugin runtime? A \
                 call you are in will end.",
             )
          } else {
-            !with_sunbird
+            !with_pulsar
                && ask(
-                  "Discord is already running without Sunbird.\n\nRestart it with Sunbird? A call \
+                  "Discord is already running without Pulsar.\n\nRestart it with Pulsar? A call \
                    you are in will end.",
                )
          };
@@ -439,7 +439,7 @@ mod windows {
          }
          if !restart {
             // Brings the running Discord forward, or leaves it as the user chose.
-            if with_sunbird {
+            if with_pulsar {
                Command::new(&exe).args(&args).current_dir(&app).spawn()?;
             }
             return Ok(());
@@ -463,10 +463,10 @@ mod windows {
       // SAFETY: the launcher is single-threaded. Discord and its restart helper
       // inherit these settings with the rest of the environment.
       unsafe {
-         env::set_var("SUNBIRD_RESTART_EXE", launcher);
-         env::set_var("SUNBIRD_RESTART_ARGS", OsString::from_wide(&restart_args));
+         env::set_var("PULSAR_RESTART_EXE", launcher);
+         env::set_var("PULSAR_RESTART_ARGS", OsString::from_wide(&restart_args));
          if no_runtime {
-            env::set_var("SUNBIRD_GATE_ONLY", "1");
+            env::set_var("PULSAR_GATE_ONLY", "1");
          }
       }
    }
@@ -572,13 +572,13 @@ mod windows {
 
    /// Copies this launcher into `home`, adds its shortcuts once, and brings
    /// the launcher and `phoenix.dll` up to the site's versions. A failed
-   /// update keeps what is already there, so Sunbird still starts offline.
+   /// update keeps what is already there, so Pulsar still starts offline.
    /// `None` when a newer launcher took over the start.
    fn install(local: &Path, home: &Path, self_updated: bool) -> misstep::Result<Option<PathBuf>> {
       fs::create_dir_all(home)?;
-      let launcher = home.join("sunbird.exe");
+      let launcher = home.join("pulsar.exe");
       // What the last self-update moved aside, once that launcher exited.
-      let _ = fs::remove_file(home.join("sunbird.exe.old"));
+      let _ = fs::remove_file(home.join("pulsar.exe.old"));
       let me = env::current_exe()?;
       let copied = !same_file(&me, &launcher);
       if copied {
@@ -620,11 +620,11 @@ mod windows {
       if crc32fast::hash(&fs::read(launcher)?) == expected {
          return Ok(false);
       }
-      let fresh = launcher.with_file_name(format!("sunbird.exe.{}.new", std::process::id()));
-      let url = format!("{site}/plugins/sunbird-windows-x86_64.exe");
+      let fresh = launcher.with_file_name(format!("pulsar.exe.{}.new", std::process::id()));
+      let url = format!("{site}/plugins/pulsar-windows-x86_64.exe");
       let installed = crate::http::download(&url, &fresh, Duration::from_secs(60)).and_then(|()| {
          if !is_launcher(&fs::read(&fresh)?, expected) {
-            misstep::bail!("the downloaded sunbird.exe is not the one version.json lists");
+            misstep::bail!("the downloaded pulsar.exe is not the one version.json lists");
          }
          Ok(replace(launcher, &fresh)?)
       });
@@ -644,9 +644,9 @@ mod windows {
       bytes.starts_with(b"MZ") && crc32fast::hash(bytes) == expected
    }
 
-   /// `launcher_crcs["sunbird-windows-x86_64.exe"]` from `version.json`.
+   /// `launcher_crcs["pulsar-windows-x86_64.exe"]` from `version.json`.
    fn launcher_crc(manifest: &str) -> Option<u32> {
-      const KEY: &str = "\"sunbird-windows-x86_64.exe\"";
+      const KEY: &str = "\"pulsar-windows-x86_64.exe\"";
       let rest = manifest[manifest.find(KEY)? + KEY.len()..]
          .trim_start()
          .strip_prefix(':')?
@@ -680,12 +680,12 @@ mod windows {
       Ok(())
    }
 
-   /// Whether `launcher.conf`, which Sunbird's settings write into its home
+   /// Whether `launcher.conf`, which Pulsar's settings write into its home
    /// (`crates/runtime-desktop/src/config.rs`), leaves updates on.
    fn auto_update(local: &Path) -> bool {
       let conf = local
          .join("DiscordPhoenix")
-         .join("sunbird")
+         .join("pulsar")
          .join("launcher.conf");
       fs::read_to_string(conf).map_or(true, |text| auto_update_in(&text))
    }
@@ -739,7 +739,7 @@ mod windows {
          misstep::bail!("the downloaded phoenix.dll is not a Windows loader");
       }
       if let Err(install) = replace(dll, &fresh) {
-         // A failed swap must not leave Sunbird without a DLL: the one moved
+         // A failed swap must not leave Pulsar without a DLL: the one moved
          // aside went back into place, and this launch carries on with it.
          let _ = fs::remove_file(&fresh);
          if dll.is_file() {
@@ -774,14 +774,14 @@ mod windows {
    fn uninstall(local: &Path, home: &Path) {
       /// `HKEY_CURRENT_USER`, a sign-extended predefined handle.
       const HKEY_CURRENT_USER: isize = 0x8000_0001_u32.cast_signed() as isize;
-      let _ = crate::shortcuts::sync(local, &home.join("sunbird.exe"), true);
+      let _ = crate::shortcuts::sync(local, &home.join("pulsar.exe"), true);
       // SAFETY: both strings are NUL-terminated and outlive the call. A
       // value that isn't there is not an error worth reporting.
       unsafe {
          RegDeleteKeyValueW(
             HKEY_CURRENT_USER,
             wide(r"Software\Microsoft\Windows\CurrentVersion\Run").as_ptr(),
-            wide("Sunbird").as_ptr(),
+            wide("Pulsar").as_ptr(),
          );
       }
       match fs::remove_dir_all(home) {
@@ -792,7 +792,7 @@ mod windows {
                home.display()
             ));
          },
-         _ => alert("Sunbird is uninstalled. Discord itself was not changed."),
+         _ => alert("Pulsar is uninstalled. Discord itself was not changed."),
       }
    }
 
@@ -825,12 +825,12 @@ mod windows {
       #[test]
       fn reads_the_launcher_crc() {
          let manifest = "{\n  \"loader\": \"1\",\n  \"launcher_crcs\": {\n    \
-                         \"sunbird-linux.sh\": 7,\n    \"sunbird-windows-x86_64.exe\": \
+                         \"pulsar-linux.sh\": 7,\n    \"pulsar-windows-x86_64.exe\": \
                          3735928559\n  },\n  \"plugins\": {}\n}";
          assert_eq!(super::launcher_crc(manifest), Some(0xDEAD_BEEF));
          assert_eq!(super::launcher_crc("{\"loader\": \"1\"}"), None);
          assert_eq!(
-            super::launcher_crc("{\"sunbird-windows-x86_64.exe\": \"x\"}"),
+            super::launcher_crc("{\"pulsar-windows-x86_64.exe\": \"x\"}"),
             None
          );
       }
@@ -848,16 +848,16 @@ mod windows {
 
       #[test]
       fn replaces_a_file_through_old() {
-         let dir = std::env::temp_dir().join(format!("sunbird-replace-{}", std::process::id()));
+         let dir = std::env::temp_dir().join(format!("pulsar-replace-{}", std::process::id()));
          let _ = std::fs::remove_dir_all(&dir);
          std::fs::create_dir_all(&dir).unwrap();
-         let dest = dir.join("sunbird.exe");
-         let fresh = dir.join("sunbird.exe.1.new");
+         let dest = dir.join("pulsar.exe");
+         let fresh = dir.join("pulsar.exe.1.new");
          std::fs::write(&dest, "old").unwrap();
          std::fs::write(&fresh, "new").unwrap();
          super::replace(&dest, &fresh).unwrap();
          assert_eq!(std::fs::read_to_string(&dest).unwrap(), "new");
-         assert!(!fresh.exists() && !dir.join("sunbird.exe.old").exists());
+         assert!(!fresh.exists() && !dir.join("pulsar.exe.old").exists());
          // Without a fresh file it fails, and the current one goes back.
          assert!(super::replace(&dest, &fresh).is_err());
          assert_eq!(std::fs::read_to_string(&dest).unwrap(), "new");
@@ -908,7 +908,7 @@ mod windows {
       #[test]
       fn allows_https_or_localhost_sites() {
          for ok in [
-            "https://assets.sunbird.tools",
+            "https://pulsar.bayuniverse.com/assets",
             "http://127.0.0.1:8765",
             "http://localhost",
             "http://localhost/x",
@@ -916,7 +916,7 @@ mod windows {
             assert!(super::site_allowed(ok), "{ok}");
          }
          for bad in [
-            "http://assets.sunbird.tools",
+            "http://pulsar.bayuniverse.com/assets",
             "http://localhost.evil.com",
             "http://127.0.0.1.evil.com",
             "ftp://x",

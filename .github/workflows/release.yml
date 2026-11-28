@@ -1,8 +1,7 @@
 name: Tag and Release
 
 on:
-  push:
-    branches: [main]
+  # Pulsar publishes no release assets yet; tag by hand when it does.
   workflow_dispatch:
 
 permissions: {}
@@ -30,13 +29,3 @@ jobs:
       assets: false
       default-branch: main
       version-command: nix run nixpkgs#fq -- -r .workspace.package.version Cargo.toml
-
-  site:
-    name: Site
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    needs: prepare
-    if: ${{ needs.prepare.result == 'success' && needs.prepare.outputs.skip != 'true' }}
-    uses: ./.github/workflows/site.yml # zizmor: ignore[self-repository]

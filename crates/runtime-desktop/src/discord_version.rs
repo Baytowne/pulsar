@@ -48,25 +48,25 @@ pub fn check() {
    };
    let (title, advice) = match compare(&installed, &supported) {
       Some(Ordering::Equal) => return,
-      Some(Ordering::Less) => ("Discord is older than Sunbird supports", "Update Discord."),
+      Some(Ordering::Less) => ("Discord is older than Pulsar supports", "Update Discord."),
       Some(Ordering::Greater) => {
          (
-            "Discord is newer than Sunbird supports",
-            "Some features may not work until Sunbird updates.",
+            "Discord is newer than Pulsar supports",
+            "Some features may not work until Pulsar updates.",
          )
       },
       None => {
          (
-            "Discord is not a build Sunbird supports",
+            "Discord is not a build Pulsar supports",
             "Some features may not work.",
          )
       },
    };
    log::warn!("discord version: running {installed}, supported {supported}");
-   let body = format!("Running {installed}, Sunbird supports {supported}. {advice}");
+   let body = format!("Running {installed}, Pulsar supports {supported}. {advice}");
    // Stays until closed: a five second banner at startup goes unread.
    let notice = Notice {
-      source:    "Sunbird".to_owned(),
+      source:    "Pulsar".to_owned(),
       title:     title.to_owned(),
       body:      Some(body.clone()),
       accent:    WARNING,

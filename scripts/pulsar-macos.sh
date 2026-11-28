@@ -1,17 +1,17 @@
 #!/bin/sh
-# Installs Sunbird for Desktop Phoenix on macOS: a Sunbird app in
+# Installs Pulsar for Desktop Phoenix on macOS: a Pulsar app in
 # /Applications (~/Applications for accounts that can't write there) that starts a re-signed copy of Discord Phoenix with the
 # loader inserted. Discord's own app stays untouched, so its updates never undo
-# Sunbird, and the copy is rebuilt whenever Discord changes.
+# Pulsar, and the copy is rebuilt whenever Discord changes.
 #
-#   curl -fsSL https://assets.sunbird.tools/plugins/sunbird-macos.sh | sh
-#   curl -fsSL https://assets.sunbird.tools/plugins/sunbird-macos.sh | sh -s -- "/path/to/Discord Phoenix.app"
-#   curl -fsSL https://assets.sunbird.tools/plugins/sunbird-macos.sh | sh -s -- --uninstall
+#   curl -fsSL https://pulsar.bayuniverse.com/assets/plugins/pulsar-macos.sh | sh
+#   curl -fsSL https://pulsar.bayuniverse.com/assets/plugins/pulsar-macos.sh | sh -s -- "/path/to/Discord Phoenix.app"
+#   curl -fsSL https://pulsar.bayuniverse.com/assets/plugins/pulsar-macos.sh | sh -s -- --uninstall
 #
 # The launcher runs a newer copy of this with --launcher-only, which rewrites
-# Sunbird.app where it is and keeps the loader it has.
+# Pulsar.app where it is and keeps the loader it has.
 #
-# SUNBIRD_SITE points it at a local server for testing.
+# PULSAR_SITE points it at a local server for testing.
 #
 # Phoenix is signed with the hardened runtime, which ignores
 # DYLD_INSERT_LIBRARIES and refuses libraries Discord did not sign. The copy is
@@ -19,31 +19,31 @@
 # groups) can't come along, so the copy may ask you to log in once.
 set -eu
 
-site=${SUNBIRD_SITE:-https://assets.sunbird.tools}
-home="$HOME/Library/Application Support/Sunbird"
+site=${PULSAR_SITE:-https://pulsar.bayuniverse.com/assets}
+home="$HOME/Library/Application Support/Pulsar"
 launcher_only=
 if [ "${1:-}" = --launcher-only ]; then
    launcher_only=1
    shift
 fi
-# /Applications is writable by admin accounts only. A refresh keeps Sunbird.app
+# /Applications is writable by admin accounts only. A refresh keeps Pulsar.app
 # where it is.
-if [ -n "$launcher_only" ] && [ -d /Applications/Sunbird.app ]; then
-   app=/Applications/Sunbird.app
-elif [ -n "$launcher_only" ] && [ -d "$HOME/Applications/Sunbird.app" ]; then
-   app="$HOME/Applications/Sunbird.app"
+if [ -n "$launcher_only" ] && [ -d /Applications/Pulsar.app ]; then
+   app=/Applications/Pulsar.app
+elif [ -n "$launcher_only" ] && [ -d "$HOME/Applications/Pulsar.app" ]; then
+   app="$HOME/Applications/Pulsar.app"
 elif [ -w /Applications ]; then
-   app=/Applications/Sunbird.app
+   app=/Applications/Pulsar.app
 else
-   app="$HOME/Applications/Sunbird.app"
+   app="$HOME/Applications/Pulsar.app"
 fi
 bundle_id=com.discord.DesktopGpui
 
 if [ "${1:-}" = --uninstall ]; then
-   # The login item Sunbird's settings add (`crates/ui-desktop/src/macos.rs`).
-   rm -rf "$home" /Applications/Sunbird.app "$HOME/Applications/Sunbird.app" \
-      "$HOME/Library/LaunchAgents/tools.sunbird.launcher.plist"
-   echo "Sunbird is uninstalled. Discord itself was not changed."
+   # The login item Pulsar's settings add (`crates/ui-desktop/src/macos.rs`).
+   rm -rf "$home" /Applications/Pulsar.app "$HOME/Applications/Pulsar.app" \
+      "$HOME/Library/LaunchAgents/tools.pulsar.launcher.plist"
+   echo "Pulsar is uninstalled. Discord itself was not changed."
    exit 0
 fi
 
@@ -58,7 +58,7 @@ case $site in
    https://*) proto==https ;;
    http://127.0.0.1 | http://127.0.0.1[:/]* | http://localhost | http://localhost[:/]*) proto==http ;;
    *)
-      echo "SUNBIRD_SITE must be https:// or a localhost server, not $site" >&2
+      echo "PULSAR_SITE must be https:// or a localhost server, not $site" >&2
       exit 1
       ;;
 esac
@@ -66,7 +66,7 @@ esac
 # DYLD_INSERT_LIBRARIES splits on colons, and the launcher quotes the rest.
 case $home in
    *[:\"\$\`\\\']*)
-      echo "Sunbird can't be installed under $home: it has a colon or quote." >&2
+      echo "Pulsar can't be installed under $home: it has a colon or quote." >&2
       exit 1
       ;;
 esac
@@ -76,7 +76,7 @@ is_phoenix() {
       [ "$(/usr/bin/plutil -extract CFBundleIdentifier raw "$1/Contents/Info.plist" 2>/dev/null)" = $bundle_id ]
 }
 
-script="curl -fsSL $site/plugins/sunbird-macos.sh | sh -s --"
+script="curl -fsSL $site/plugins/pulsar-macos.sh | sh -s --"
 discord=${1:-}
 if [ -n "$discord" ] && ! is_phoenix "$discord"; then
    echo "$discord is not Discord Phoenix. Pass the path of Discord Phoenix's app:" >&2
@@ -95,7 +95,7 @@ if [ -z "$discord" ]; then
    # Spotlight finds it wherever it was moved or renamed.
    discord=$(/usr/bin/mdfind "kMDItemCFBundleIdentifier == '$bundle_id'" 2>/dev/null |
       while read -r found; do
-         # Not Sunbird's own copy.
+         # Not Pulsar's own copy.
          [ "${found#"$home"/}" = "$found" ] || continue
          if is_phoenix "$found"; then
             echo "$found"
@@ -120,7 +120,7 @@ echo "Using Discord Phoenix at $discord"
 q() { printf "'%s'" "$(printf %s "$1" | sed "s/'/'\\\\''/g")"; }
 
 # An earlier install may have used the other folder.
-for other in /Applications/Sunbird.app "$HOME/Applications/Sunbird.app"; do
+for other in /Applications/Pulsar.app "$HOME/Applications/Pulsar.app"; do
    [ -n "$launcher_only" ] || [ "$other" = "$app" ] || rm -rf "$other"
 done
 mkdir -p "$home" "$app/Contents/MacOS" "$app/Contents/Resources"
@@ -130,28 +130,28 @@ mkdir -p "$home" "$app/Contents/MacOS" "$app/Contents/Resources"
 # downloads and copies to its own name, so two starts at once never use a
 # half-written file. It is written beside and renamed into place, since a
 # running launcher may be what rewrites it.
-cat >"$app/Contents/MacOS/sunbird.new" <<EOF
+cat >"$app/Contents/MacOS/pulsar.new" <<EOF
 #!/bin/sh
 home=$(q "$home")
 site=$(q "$site")
 discord=$(q "$discord")
 app=$(q "$app")
-copy="\$home/Sunbird.app"
+copy="\$home/Pulsar.app"
 # Bumped when the copy's branding changes, so existing copies are rebuilt.
 brand=4
 fetch() { /usr/bin/curl -fsSL --proto $proto --proto-redir =https "\$@" 2>/dev/null; }
 # CRC-32 as version.json lists it: gzip's trailer holds it, little-endian.
 crc32() { gzip -c <"\$1" | tail -c8 | od -An -N4 -tu4 | tr -d ' \\n'; }
 fail() {
-   /usr/bin/osascript -e 'on run argv' -e 'display alert "Sunbird" message (item 1 of argv)' \\
+   /usr/bin/osascript -e 'on run argv' -e 'display alert "Pulsar" message (item 1 of argv)' \\
       -e 'end run' -- "\$1" >/dev/null 2>&1
    echo "\$1" >&2
    exit 1
 }
 
-# Sunbird's settings write this into the runtime's home; a loader that is
+# Pulsar's settings write this into the runtime's home; a loader that is
 # already here is kept when they turn updates off. --update always checks.
-conf="\${LIBDISCORD_DATA_DIR:-\$HOME/Library/Application Support/libdiscord}/sunbird/launcher.conf"
+conf="\${LIBDISCORD_DATA_DIR:-\$HOME/Library/Application Support/libdiscord}/pulsar/launcher.conf"
 manifest= version=
 if [ "\${1:-}" = --update ] || [ ! -f "\$home/libphoenix.dylib" ] ||
    ! grep -qx 'auto_update=false' "\$conf" 2>/dev/null; then
@@ -160,21 +160,21 @@ if [ "\${1:-}" = --update ] || [ ! -f "\$home/libphoenix.dylib" ] ||
 fi
 # A changed installer on the site rewrites this launcher, and the new one
 # carries on with this start. Any failure keeps this one.
-crc=\$(printf '%s\\n' "\$manifest" | sed -n 's/.*"sunbird-macos.sh": *\([0-9]*\).*/\1/p')
-if [ -n "\$crc" ] && [ "\${1:-}" != --update ] && [ -z "\${SUNBIRD_SELF_UPDATED:-}" ] &&
+crc=\$(printf '%s\\n' "\$manifest" | sed -n 's/.*"pulsar-macos.sh": *\([0-9]*\).*/\1/p')
+if [ -n "\$crc" ] && [ "\${1:-}" != --update ] && [ -z "\${PULSAR_SELF_UPDATED:-}" ] &&
    ! grep -qx 'auto_update=false' "\$conf" 2>/dev/null &&
    [ -w "\$app/Contents" ] && [ -w "\$app/Contents/MacOS" ] &&
    [ "\$crc" != "\$(cat "\$home/installer.crc" 2>/dev/null)" ]; then
    tmp=\$(mktemp "\$home/installer.XXXXXX")
-   if fetch --max-time 30 -o "\$tmp" "\$site/plugins/sunbird-macos.sh" &&
+   if fetch --max-time 30 -o "\$tmp" "\$site/plugins/pulsar-macos.sh" &&
       [ "\$(head -c 9 "\$tmp")" = '#!/bin/sh' ] && [ "\$(crc32 "\$tmp")" = "\$crc" ] &&
-      SUNBIRD_SITE=\$site sh "\$tmp" --launcher-only "\$discord" >/dev/null 2>&1; then
+      PULSAR_SITE=\$site sh "\$tmp" --launcher-only "\$discord" >/dev/null 2>&1; then
       rm -f "\$tmp"
-      exec env SUNBIRD_SELF_UPDATED=1 "\$app/Contents/MacOS/sunbird" "\$@"
+      exec env PULSAR_SELF_UPDATED=1 "\$app/Contents/MacOS/pulsar" "\$@"
    fi
    rm -f "\$tmp"
 fi
-unset SUNBIRD_SELF_UPDATED
+unset PULSAR_SELF_UPDATED
 if [ -n "\$version" ] && { [ ! -f "\$home/libphoenix.dylib" ] || [ "\$version" != "\$(cat "\$home/version" 2>/dev/null)" ]; }; then
    tmp=\$(mktemp "\$home/libphoenix.dylib.XXXXXX")
    if fetch --max-time 60 -o "\$tmp" "\$site/plugins/libphoenix-macos-arm64.dylib"; then
@@ -185,7 +185,7 @@ if [ -n "\$version" ] && { [ ! -f "\$home/libphoenix.dylib" ] || [ "\$version" !
    fi
 fi
 [ "\${1:-}" = --update ] && exit 0
-[ -d "\$discord" ] || fail "Discord Phoenix is gone from \$discord. Run the Sunbird installer again."
+[ -d "\$discord" ] || fail "Discord Phoenix is gone from \$discord. Run the Pulsar installer again."
 
 # Rebuilt when Discord's executable changed, or when the copy lost its ad hoc
 # signature, which Discord's updater would put back. An update the updater
@@ -228,29 +228,29 @@ if needs_rebuild; then
       if [ -d "\$copy" ] && version_gt "\$(bundle_version "\$copy")" "\$(bundle_version "\$discord")"; then
          source=\$copy
       fi
-      tmp=\$(mktemp -d "\$home/Sunbird.XXXXXX")
-      new="\$tmp/Sunbird.app"
+      tmp=\$(mktemp -d "\$home/Pulsar.XXXXXX")
+      new="\$tmp/Pulsar.app"
       # A clone on APFS, so the copy takes no space until Discord updates.
       if ! /bin/cp -cR "\$source" "\$new" 2>/dev/null; then
          rm -rf "\$new"
          /usr/bin/ditto "\$source" "\$new" || { rm -rf "\$tmp"; fail "Couldn't copy Discord Phoenix."; }
       fi
       /usr/bin/xattr -cr "\$new"
-      # Named and drawn as Sunbird in the Dock, the app switcher and the menu
+      # Named and drawn as Pulsar in the Dock, the app switcher and the menu
       # bar. The bundle id stays Discord's, which its data and login go by. The
       # asset catalog's icon outranks CFBundleIconFile, so its name goes.
       plist="\$new/Contents/Info.plist"
-      /usr/bin/plutil -replace CFBundleName -string Sunbird "\$plist" &&
-         /usr/bin/plutil -replace CFBundleDisplayName -string Sunbird "\$plist" &&
+      /usr/bin/plutil -replace CFBundleName -string Pulsar "\$plist" &&
+         /usr/bin/plutil -replace CFBundleDisplayName -string Pulsar "\$plist" &&
          { /usr/bin/plutil -extract LSEnvironment xml1 -o - "\$plist" >/dev/null 2>&1 ||
             /usr/bin/plutil -insert LSEnvironment -xml '<dict/>' "\$plist"; } &&
          /usr/bin/plutil -replace LSEnvironment.DYLD_INSERT_LIBRARIES -string "\$home/libphoenix.dylib" "\$plist" &&
-         /usr/bin/plutil -replace LSEnvironment.SUNBIRD -string $(q "$app") "\$plist" ||
-         { rm -rf "\$tmp"; fail "Couldn't configure Sunbird's Info.plist."; }
-      if [ -f "\$home/Sunbird.icns" ]; then
-         cp "\$home/Sunbird.icns" "\$new/Contents/Resources/Sunbird.icns"
+         /usr/bin/plutil -replace LSEnvironment.PULSAR -string $(q "$app") "\$plist" ||
+         { rm -rf "\$tmp"; fail "Couldn't configure Pulsar's Info.plist."; }
+      if [ -f "\$home/Pulsar.icns" ]; then
+         cp "\$home/Pulsar.icns" "\$new/Contents/Resources/Pulsar.icns"
          /usr/bin/plutil -remove CFBundleIconName "\$plist" 2>/dev/null || true
-         /usr/bin/plutil -replace CFBundleIconFile -string Sunbird "\$plist"
+         /usr/bin/plutil -replace CFBundleIconFile -string Pulsar "\$plist"
       fi
       # Ad hoc, without the hardened runtime or Discord's entitlements; the
       # helpers and frameworks inside keep Discord's own signatures.
@@ -272,19 +272,19 @@ if needs_rebuild; then
 fi
 
 [ -f "\$home/libphoenix.dylib" ] ||
-   fail "Sunbird hasn't been downloaded yet. Check your connection and open Sunbird again."
+   fail "Pulsar hasn't been downloaded yet. Check your connection and open Pulsar again."
 
 # A second Discord hands off to the running one and exits, so one running
-# without Sunbird, Discord Phoenix itself or the copy, is quit first. One that
-# has Sunbird is brought forward by open.
-pids= sunbird=
+# without Pulsar, Discord Phoenix itself or the copy, is quit first. One that
+# has Pulsar is brought forward by open.
+pids= pulsar=
 for pid in \$(/bin/ps -axo pid=,comm= | /usr/bin/awk \
    -v phoenix="\$discord/Contents/MacOS/Discord" -v copy="\$copy/Contents/MacOS/Discord" \
    '{ pid = \$1; sub(/^ *[0-9]+ /, ""); if (\$0 == phoenix || \$0 == copy) print pid }'); do
    pids="\$pids \$pid"
-   /usr/sbin/lsof -p "\$pid" 2>/dev/null | grep -q libphoenix && sunbird=1
+   /usr/sbin/lsof -p "\$pid" 2>/dev/null | grep -q libphoenix && pulsar=1
 done
-if [ -n "\$pids" ] && [ -z "\$sunbird" ]; then
+if [ -n "\$pids" ] && [ -z "\$pulsar" ]; then
    kill \$pids 2>/dev/null
    for _ in 1 2 3 4 5 6 7 8 9 10; do
       alive=
@@ -295,8 +295,8 @@ if [ -n "\$pids" ] && [ -z "\$sunbird" ]; then
 fi
 exec /usr/bin/open -a "\$copy" --args "\$@"
 EOF
-chmod +x "$app/Contents/MacOS/sunbird.new"
-mv -f "$app/Contents/MacOS/sunbird.new" "$app/Contents/MacOS/sunbird"
+chmod +x "$app/Contents/MacOS/pulsar.new"
+mv -f "$app/Contents/MacOS/pulsar.new" "$app/Contents/MacOS/pulsar"
 # The launcher compares this with the site's installer to know when to
 # replace itself. A piped install has no file to hash, so its first start
 # fetches the installer once.
@@ -306,7 +306,7 @@ else
    rm -f "$home/installer.crc"
 fi
 
-# Sunbird's mark, the dashboard's sun, drawn with AppKit so no image ships.
+# Pulsar's mark, the dashboard's sun, drawn with AppKit so no image ships.
 make_icon() {
    work=$(mktemp -d)
    /usr/bin/osascript -l JavaScript - "$work/icon.png" >/dev/null 2>&1 <<'JS' || { rm -rf "$work"; return 1; }
@@ -325,35 +325,35 @@ function run(argv) {
    rep.representationUsingTypeProperties($.NSBitmapImageFileTypePNG, $()).writeToFileAtomically(argv[0], true);
 }
 JS
-   mkdir "$work/Sunbird.iconset"
+   mkdir "$work/Pulsar.iconset"
    for size in 16 32 128 256 512; do
-      /usr/bin/sips -z $size $size "$work/icon.png" --out "$work/Sunbird.iconset/icon_${size}x${size}.png" >/dev/null &&
+      /usr/bin/sips -z $size $size "$work/icon.png" --out "$work/Pulsar.iconset/icon_${size}x${size}.png" >/dev/null &&
          /usr/bin/sips -z $((size * 2)) $((size * 2)) "$work/icon.png" \
-            --out "$work/Sunbird.iconset/icon_${size}x${size}@2x.png" >/dev/null || { rm -rf "$work"; return 1; }
+            --out "$work/Pulsar.iconset/icon_${size}x${size}@2x.png" >/dev/null || { rm -rf "$work"; return 1; }
    done
-   /usr/bin/iconutil -c icns "$work/Sunbird.iconset" -o "$1"
+   /usr/bin/iconutil -c icns "$work/Pulsar.iconset" -o "$1"
    status=$?
    rm -rf "$work"
    return $status
 }
 # A refresh reuses the icon drawn at install.
-if [ -n "$launcher_only" ] && [ -f "$home/Sunbird.icns" ]; then
-   cp "$home/Sunbird.icns" "$app/Contents/Resources/Sunbird.icns"
-elif make_icon "$home/Sunbird.icns"; then
-   cp "$home/Sunbird.icns" "$app/Contents/Resources/Sunbird.icns"
+if [ -n "$launcher_only" ] && [ -f "$home/Pulsar.icns" ]; then
+   cp "$home/Pulsar.icns" "$app/Contents/Resources/Pulsar.icns"
+elif make_icon "$home/Pulsar.icns"; then
+   cp "$home/Pulsar.icns" "$app/Contents/Resources/Pulsar.icns"
 else
-   echo "Couldn't draw Sunbird's icon; it keeps a plain one." >&2
+   echo "Couldn't draw Pulsar's icon; it keeps a plain one." >&2
 fi
 cat >"$app/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-   <key>CFBundleExecutable</key><string>sunbird</string>
-   <key>CFBundleIdentifier</key><string>tools.sunbird.launcher</string>
-   <key>CFBundleName</key><string>Sunbird</string>
-   <key>CFBundleDisplayName</key><string>Sunbird</string>
-   <key>CFBundleIconFile</key><string>Sunbird</string>
+   <key>CFBundleExecutable</key><string>pulsar</string>
+   <key>CFBundleIdentifier</key><string>tools.pulsar.launcher</string>
+   <key>CFBundleName</key><string>Pulsar</string>
+   <key>CFBundleDisplayName</key><string>Pulsar</string>
+   <key>CFBundleIconFile</key><string>Pulsar</string>
    <key>CFBundlePackageType</key><string>APPL</string>
    <key>CFBundleShortVersionString</key><string>1.0</string>
    <key>LSMinimumSystemVersion</key><string>13.0</string>
@@ -365,17 +365,17 @@ EOF
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$app" 2>/dev/null || true
 
 if [ -n "$launcher_only" ] && [ -f "$home/libphoenix.dylib" ]; then
-   echo "Sunbird's launcher is refreshed."
+   echo "Pulsar's launcher is refreshed."
    exit 0
 fi
 # First download now, so a missing network shows up here rather than as a
-# Discord without Sunbird.
-echo "Downloading Sunbird..."
+# Discord without Pulsar.
+echo "Downloading Pulsar..."
 rm -f "$home/version"
-"$app/Contents/MacOS/sunbird" --update
+"$app/Contents/MacOS/pulsar" --update
 if [ -f "$home/libphoenix.dylib" ]; then
-   echo "Sunbird is installed at $app. Quit Discord, then open Sunbird from there or Spotlight."
+   echo "Pulsar is installed at $app. Quit Discord, then open Pulsar from there or Spotlight."
 else
-   echo "Installed, but downloading Sunbird failed. It will retry each time you open it." >&2
+   echo "Installed, but downloading Pulsar failed. It will retry each time you open it." >&2
 fi
 echo "It runs a copy of Discord Phoenix from $discord: if you move that app, run this again."

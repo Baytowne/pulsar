@@ -4,7 +4,7 @@ fn main() {
    winres::embed(
       winres::Kind::Dll,
       "phoenix.dll",
-      "Sunbird runtime for Discord Phoenix",
+      "Pulsar runtime for Discord Phoenix",
       None,
    );
 }

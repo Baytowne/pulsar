@@ -22,8 +22,8 @@ const MANIFEST: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?
 fn main() {
    winres::embed(
       winres::Kind::App,
-      "sunbird.exe",
-      "Sunbird launcher for Discord Phoenix",
+      "pulsar.exe",
+      "Pulsar launcher for Discord Phoenix",
       Some(MANIFEST),
    );
 }

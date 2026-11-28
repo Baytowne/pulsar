@@ -1,0 +1,6 @@
+[
+  { "name": "call-timer", "description": "Counts your time in the current voice call, next to the voice channel" },
+  { "name": "member-count", "description": "Shows the server's online and total member counts at the top of the member list" },
+  { "name": "force-owner-crown", "description": "Shows a crown next to the server owner in the member list" },
+  { "name": "relationship-notifier", "description": "Tells you when someone unfriends you or removes you from a server" }
+]
