@@ -1,15 +1,11 @@
-﻿{
-    "loader":  "0.3.0",
-    "loader_crcs":  {
-
-                    },
-    "launcher_crcs":  {
-
-                      },
-    "plugins":  {
-                    "call-timer":  258865248,
-                    "member-count":  4123486664,
-                    "force-owner-crown":  2481914357,
-                    "relationship-notifier":  796364016
-                }
+{
+  "loader": "0.3.0",
+  "loader_crcs": {},
+  "launcher_crcs": {},
+  "plugins": {
+    "call-timer": 258865248,
+    "member-count": 4123486664,
+    "force-owner-crown": 2481914357,
+    "relationship-notifier": 796364016
+  }
 }
