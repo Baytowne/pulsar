@@ -82,7 +82,8 @@ fn supported() -> Result<Option<String>, String> {
    let body = phoenix_runtime::fetch::get(&format!("{ASSETS}discord.json"))
       .map_err(|err| err.to_string())?;
    let mut builds =
-      serde_json::from_slice::<Builds>(&body).map_err(|err| format!("discord.json: {err}"))?;
+      serde_json::from_slice::<Builds>(body.strip_prefix(&[0xEF, 0xBB, 0xBF][..]).unwrap_or(&body))
+         .map_err(|err| format!("discord.json: {err}"))?;
    Ok(builds.desktop.remove(OS))
 }
 

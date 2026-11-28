@@ -212,12 +212,18 @@ pub fn outdated(min_pulsar: &str) -> bool {
    min_pulsar > VERSION
 }
 
+/// JSON served by a web server can carry a UTF-8 byte-order mark, which
+/// `serde_json` rejects; skip it.
+fn strip_bom(body: &[u8]) -> &[u8] {
+   body.strip_prefix(&[0xEF, 0xBB, 0xBF][..]).unwrap_or(body)
+}
+
 /// Asks the site what this install lacks, and remembers it for [`found`].
 /// `None` means up to date.
 fn query() -> Result<Option<Update>, String> {
    let body = crate::fetch::get(&format!("{ASSETS}version.json")).map_err(|err| err.to_string())?;
    let site =
-      serde_json::from_slice::<Site>(&body).map_err(|err| format!("version.json: {err}"))?;
+      serde_json::from_slice::<Site>(strip_bom(&body)).map_err(|err| format!("version.json: {err}"))?;
    let loader = (site.loader.as_str() > VERSION).then_some(site.loader);
    // Plugins come along with a loader update, so one tap brings both.
    let mut plugins = Vec::new();
