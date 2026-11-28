@@ -40,6 +40,7 @@ mod restart;
 mod settings;
 mod shortcuts;
 mod sidebar;
+mod volume;
 mod spotify;
 mod staff;
 mod theme_css;
@@ -223,6 +224,12 @@ pub fn prepare() -> Result<(), Error> {
    critical("access_gate", open_access_gate(&image, &ix));
    open_gate_extras(&image);
    settings::install(&image, &ix);
+   if X86_CODE {
+      match volume::install(&image) {
+         0 => log::warn!("volume: no user-volume ceiling found, slider stays at 200 pct"),
+         n => log::info!("volume: {n} user-volume ceiling(s) raised to 400 pct"),
+      }
+   }
    // macOS falls back to a settings window and AppKit panels without them.
    if X86_CODE {
       critical(
