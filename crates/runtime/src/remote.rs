@@ -207,8 +207,7 @@ const TOKEN_COOKIE: &str = "pulsar_token";
 /// Makes every request carry a random per-start token, and writes it to
 /// `token_file` for local tools like `scripts/dev.ps1`.
 ///
-/// The token comes as `?token=`, an `X-Pulsar-Token` header (or the upstream
-/// fork's `X-Sunbird-Token`) or the cookie
+/// The token comes as `?token=`, an `X-Pulsar-Token` header or the cookie
 /// `/ui?token=` sets. Platforms whose shell is always on call this: any local
 /// process or app could otherwise reach `/eval` and run JS with the session.
 pub fn require_token(token_file: &Path) {
@@ -304,7 +303,7 @@ fn token_given(req: &Request, token: &str) -> (bool, bool) {
          cookie
             .split(';')
             .filter_map(|pair| pair.trim().split_once('='))
-            .filter(|(name, _)| *name == TOKEN_COOKIE || *name == "sunbird_token")
+            .filter(|(name, _)| *name == TOKEN_COOKIE)
             .map(|(_, value)| value)
             .any(|given| same_token(given, token))
       });
@@ -519,7 +518,7 @@ fn read_request(stream: &TcpStream) -> std::io::Result<Request> {
             sec_fetch_site = Some(value.to_owned());
          } else if name.eq_ignore_ascii_case("cookie") {
             cookie = Some(value.to_owned());
-         } else if name.eq_ignore_ascii_case("x-pulsar-token") || name.eq_ignore_ascii_case("x-sunbird-token") {
+         } else if name.eq_ignore_ascii_case("x-pulsar-token") {
             token_header = Some(value.to_owned());
          }
       }

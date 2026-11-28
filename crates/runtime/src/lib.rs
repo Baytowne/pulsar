@@ -201,8 +201,7 @@ impl From<&str> for Header {
             "version" => header.version = Some(value.to_owned()),
             "author" => header.author = Some(value.to_owned()),
             "enabled" => header.default_off = value == "false",
-            // `min-sunbird` is what plugins written for the upstream fork carry.
-            "min-pulsar" | "min-sunbird" => header.min_pulsar = Some(value.to_owned()),
+            "min-pulsar" => header.min_pulsar = Some(value.to_owned()),
             _ => {},
          }
       }

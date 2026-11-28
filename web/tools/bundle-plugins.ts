@@ -2,7 +2,7 @@
 // written from plugins/<name>/manifest.ts) and lists them in web/plugins/index.json for the site.
 // usage: node web/tools/bundle-plugins.ts   (esbuild on PATH, or ESBUILD=path/to/esbuild)
 //        node web/tools/bundle-plugins.ts --out <dir> [name...]   bundles only, unlisted ones too, for dev builds
-// The bundles are not committed: CI runs this for the `site` release that sunbird-tools/site deploys.
+// The bundles are committed under web/plugins, where the runtime fetches them from the repo.
 // It also writes web/version.json, what the site ships, for the runtime's update check (crates/runtime/src/update.rs):
 // the loader's baked version and the CRC-32 of each loader, desktop launcher and plugin bundle.
 // The native artifacts next to them come from `nu scripts/site.nu web`, which CI also runs:

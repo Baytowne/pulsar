@@ -13,7 +13,7 @@ A client modification and plugin platform for Discord Phoenix, by bayuniverse.
 
 </div>
 
-Pulsar is bayuniverse's client modification for Discord Phoenix, Discord's native Rust client. It is a public fork of [Sunbird](https://github.com/sunbird-tools/sunbird), which it builds on and credits; see [NOTICE](NOTICE). If you know Vencord or BetterDiscord, it is the same idea for Phoenix: plugins, quality-of-life changes, custom UI, and themes, managed from settings inside the client. Underneath is a sandboxed TypeScript runtime with its own typed plugin API.
+Pulsar is bayuniverse's client modification for Discord Phoenix, Discord's native Rust client. It builds on Sunbird, a project by other authors, under the same licence; see [NOTICE](NOTICE). If you know Vencord or BetterDiscord, it is the same idea for Phoenix: plugins, quality-of-life changes, custom UI, and themes, managed from settings inside the client. Underneath is a sandboxed TypeScript runtime with its own typed plugin API.
 
 Pulsar runs on Android, iOS, Windows, Linux, and macOS (Apple silicon). No root or Xposed is needed, and on desktop Discord's own files stay untouched, so a Discord update does not undo the mod.
 
@@ -205,7 +205,7 @@ A few notes from the type file are worth knowing before you start:
 
 - **Loader:** [`crates/loader`](crates/loader) builds the native library that starts Pulsar inside Discord: `libplm.so` in the Android APK through a renamed `DT_NEEDED`, a dylib in the iOS app, `phoenix.dll` from the Windows launcher, `libphoenix.so` through `LD_PRELOAD` on Linux, and `libphoenix.dylib` through `DYLD_INSERT_LIBRARIES` in the signed macOS copy.
 - **Runtime:** [`crates/runtime`](crates/runtime) starts QuickJS, gives each plugin its permission-scoped `phoenix` object, and evaluates the bundled and installed plugin files. The mobile and desktop runtime crates provide the platform settings, UI, and transport pieces behind that API.
-- **Hooks:** gateway events are hooked by walking Phoenix's event registry by name and swapping handler pointers. On mobile, Pulsar works through Phoenix's UI-op bridge, with [sunhook](https://github.com/sunbird-tools/sunhook) inline hooks on Android and vtable swaps on iOS. On desktop it hooks GPUI builders, `libdiscord/crates/http` vtables, and native settings directly.
+- **Hooks:** gateway events are hooked by walking Phoenix's event registry by name and swapping handler pointers. On mobile, Pulsar works through Phoenix's UI-op bridge, with ShadowHook inline hooks on Android and vtable swaps on iOS. On desktop it hooks GPUI builders, `libdiscord/crates/http` vtables, and native settings directly.
 - **Pre-release builds:** Phoenix is currently gated and changes often. Pulsar finds the gate and its other targets from strings and code shape rather than fixed offsets, patches the gate in current builds, and ships no-plugin desktop fallbacks for builds it has not caught up with yet.
 - **Signing:** Android builds are signed with the key in [`crates/patcher/keys/`](crates/patcher/keys/) using APK Signature Scheme v3, so updates install over each other and you stay signed in.
 - **Updates:** CI publishes loaders and plugin bundles to pulsar.bayuniverse.com/assets with their checksums. Desktop launchers fetch the current loader before launch, and Settings applies plugin updates in place.
@@ -256,13 +256,13 @@ Most people only need the site above. To build Pulsar itself, start with the lay
 - **iOS:** built on macOS with Xcode for `aarch64-apple-ios` (see [`.github/workflows/ios.yml`](.github/workflows/ios.yml)).
 - **Plugins and site assets:** `node web/tools/bundle-plugins.ts` and `nu scripts/site.nu web`.
 
-The upstream site lives in [sunbird-tools/site](https://github.com/sunbird-tools/site); Pulsar publishes its own site separately.
+There is no separate site to run: the files under `web/` are served from this repository.
 
 </details>
 
 ## Help and contributing
 
-Questions and bug reports are welcome in [GitHub Issues](https://github.com/Baytowne/pulsar/issues). Upstream Sunbird has its own [Discord](https://discord.gg/jEmw3bC2m7), but report Pulsar bugs here. For a bug report, include your platform, the Pulsar version shown in Settings, the plugin involved if there is one, and what you did before it happened. Logs help, but remove tokens, message content, and anything private first.
+Questions and bug reports are welcome in [GitHub Issues](https://github.com/Baytowne/pulsar/issues). For a bug report, include your platform, the Pulsar version shown in Settings, the plugin involved if there is one, and what you did before it happened. Logs help, but remove tokens, message content, and anything private first.
 
 If you are changing code, read [AGENTS.md](AGENTS.md) first. It is the detailed map of the crates, build and debug workflows, signing and privacy rules, and code style. For Phoenix internals, start with the generated schema in [`docs/phoenix-356207.md`](docs/phoenix-356207.md) before decompiling anything again.
 
@@ -272,4 +272,4 @@ If you are changing code, read [AGENTS.md](AGENTS.md) first. It is the detailed 
   <img src="https://contrib.rocks/image?repo=Baytowne/pulsar" alt="Contributors" />
 </a>
 
-<sub>Licensed under [EUPL-1.2](LICENSE), as Sunbird is. Not affiliated with Discord.</sub>
+<sub>Licensed under [EUPL-1.2](LICENSE). Not affiliated with Discord.</sub>
