@@ -116,6 +116,58 @@ fn raise_audio_cap(image: &Image<'static>) -> usize {
    if raised == 0 {
       log::warn!("volume: no audio cap found, people stay at 200 pct loudness");
    }
+   raised += raise_step_cap(image);
+   raised
+}
+
+/// Nudging the slider with the arrow keys adds a step and then clamps the
+/// result to 200, so it can't be nudged past 200 even with the track extended:
+///
+/// ```text
+/// addss xmm6, [rip + 10.0]   ; one step
+/// minss xmm6, [rip + 200.0]  ; and stopped at 200
+/// ```
+///
+/// The clamp is pointed at the same 400.0 the slider maximum uses.
+const STEP_ADD: [u8; 4] = [0xF3, 0x0F, 0x58, 0x35];
+const STEP_MIN: [u8; 4] = [0xF3, 0x0F, 0x5D, 0x35];
+const F10: [u8; 4] = 10.0f32.to_le_bytes();
+
+fn raise_step_cap(image: &Image<'static>) -> usize {
+   let four_hundreds = image.find_bytes(&F400);
+   let mut raised = 0;
+   for at in image.find_bytes(&STEP_ADD) {
+      let add_disp = at + 4;
+      let min_at = add_disp + 4;
+      if image.read(min_at, 4) != Some(&STEP_MIN[..]) {
+         continue;
+      }
+      let load = |disp_at: usize| -> Option<usize> {
+         let disp = image.read(disp_at, 4).and_then(|b| b.try_into().ok()).map(i32::from_le_bytes)?;
+         (disp_at + 4).checked_add_signed(disp as isize)
+      };
+      if load(add_disp).and_then(|a| image.read(a, 4)) != Some(&F10[..]) {
+         continue;
+      }
+      let min_disp = min_at + 4;
+      let Some(loaded) = load(min_disp) else {
+         continue;
+      };
+      if image.read(loaded, 4) != Some(&F200[..]) {
+         continue;
+      }
+      let Some(&ceiling) = four_hundreds.iter().min_by_key(|&&c| c.abs_diff(loaded)) else {
+         continue;
+      };
+      let Ok(new_disp) = i32::try_from(ceiling as isize - min_disp as isize - 4) else {
+         continue;
+      };
+      // SAFETY: as in `install`; a displacement inside one instruction.
+      if unsafe { image.write_code(min_disp, &new_disp.to_le_bytes()) }.is_ok() {
+         log::info!("volume: arrow-key step cap at {min_at:#x} now 400");
+         raised += 1;
+      }
+   }
    raised
 }
 
