@@ -208,6 +208,41 @@ pub fn object<'js>(ctx: &Ctx<'js>) -> rquickjs::Result<Object<'js>> {
          json(&ctx, &refs)
       })?,
    )?;
+   // Every code reference, not just the first `MAX_LIST`, for constants that
+   // hundreds of functions load.
+   #[cfg(any(windows, target_os = "linux"))]
+   native.set(
+      "refsAll",
+      Function::new(ctx.clone(), |ctx: Ctx<'js>, addr: Value<'js>| {
+         let image = image().ok_or_else(|| Exception::throw_internal(&ctx, "not started"))?;
+         let addr = parse(&ctx, &addr)?;
+         let all = phoenix_hook::x86::code_refs(image, addr..addr + 1)
+            .iter()
+            .map(Site::from)
+            .collect::<Vec<_>>();
+         json(&ctx, &all)
+      })?,
+   )?;
+   // Writes `bytes` (space-separated hex) over code in Discord's image, to try
+   // a patch live from the debug shell before it goes into a Rust patch.
+   native.set(
+      "patch",
+      Function::new(ctx.clone(), |ctx: Ctx<'js>, addr: Value<'js>, bytes: String| {
+         let image = image().ok_or_else(|| Exception::throw_internal(&ctx, "not started"))?;
+         let addr = parse(&ctx, &addr)?;
+         let bytes = bytes
+            .split_whitespace()
+            .map(|b| u8::from_str_radix(b, 16))
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|_| Exception::throw_type(&ctx, "bytes are space-separated hex"))?;
+         let before = image.read(addr, bytes.len()).map(hex);
+         // SAFETY: a debug-shell user patching a live process accepts that a
+         // wrong write can crash Discord.
+         unsafe { image.write_code(addr, &bytes) }
+            .map_err(|err| Exception::throw_message(&ctx, &err.to_string()))?;
+         Ok::<_, rquickjs::Error>(before)
+      })?,
+   )?;
    native.set(
       "fn",
       Function::new(ctx.clone(), |ctx: Ctx<'js>, addr: Value<'js>| {

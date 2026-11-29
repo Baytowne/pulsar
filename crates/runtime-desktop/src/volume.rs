@@ -58,6 +58,64 @@ pub fn install(image: &Image<'static>) -> usize {
    for builder in builders {
       raised += redirect_max(image, builder, four_hundred);
    }
+   raised += raise_audio_cap(image);
+   raised
+}
+
+/// The volume Discord applies to a user's audio is clamped again where it is
+/// set, in amplitude units, where 200% on the slider is about 199.5 and 400%
+/// about 794:
+///
+/// ```text
+/// xorps xmm1, xmm1
+/// xorps xmm0, xmm0
+/// maxss xmm0, xmm6           ; max(0, volume)
+/// movss xmm6, [rip + 200.0]
+/// minss xmm6, xmm0           ; min(200, volume)
+/// ```
+///
+/// The 200.0 is shared with other code, so the load is pointed at a 2048.0
+/// instead, the one nearest the 200.0 so it sits in the same constant pool.
+const CLAMP_HEAD: [u8; 14] = [
+   0x0F, 0x57, 0xC9, 0x0F, 0x57, 0xC0, 0xF3, 0x0F, 0x5F, 0xC6, 0xF3, 0x0F, 0x10, 0x35,
+];
+const CLAMP_TAIL: [u8; 4] = [0xF3, 0x0F, 0x5D, 0xF0];
+const F2048: [u8; 4] = 2048.0f32.to_le_bytes();
+
+fn raise_audio_cap(image: &Image<'static>) -> usize {
+   let ceilings = image.find_bytes(&F2048);
+   let mut raised = 0;
+   for at in image.find_bytes(&CLAMP_HEAD) {
+      let disp_at = at + CLAMP_HEAD.len();
+      let next = disp_at + 4;
+      if image.read(next, 4) != Some(&CLAMP_TAIL[..]) {
+         continue;
+      }
+      let Some(disp) = image.read(disp_at, 4).and_then(|b| b.try_into().ok()).map(i32::from_le_bytes) else {
+         continue;
+      };
+      let Some(loaded) = next.checked_add_signed(disp as isize) else {
+         continue;
+      };
+      if image.read(loaded, 4) != Some(&F200[..]) {
+         continue;
+      }
+      let Some(&ceiling) = ceilings.iter().min_by_key(|&&c| c.abs_diff(loaded)) else {
+         log::warn!("volume: no 2048.0 in the image to raise the audio cap to");
+         return raised;
+      };
+      let Ok(new_disp) = i32::try_from(ceiling as isize - next as isize) else {
+         continue;
+      };
+      // SAFETY: as in `install`; a displacement inside one instruction.
+      if unsafe { image.write_code(disp_at, &new_disp.to_le_bytes()) }.is_ok() {
+         log::info!("volume: audio cap at {at:#x} now 2048");
+         raised += 1;
+      }
+   }
+   if raised == 0 {
+      log::warn!("volume: no audio cap found, people stay at 200 pct loudness");
+   }
    raised
 }
 
